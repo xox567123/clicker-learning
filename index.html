@@ -65,6 +65,7 @@
   <script>
     const SAVE_KEY = "clickerLearningSaveV1";
     const REBIRTH_COST = 1000;
+    const REBIRTH_COST_SCALE = 1.5;
     const PRESTIGE_REBIRTH_COST = 10;
     const OFFLINE_CAP_SECONDS = 8 * 60 * 60;
     const codes = { bob:500, cod:1000, bolt:2500, money:10000, "100k":100000, r1:1001, r2:1001, r3:1001, r4:1001, r5:1001, r6:1001 };
@@ -97,6 +98,7 @@
       catch (error) { setStatus("Could not save progress in this browser.","error"); }
     }
     function formatNumber(value) { return new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(value); }
+    function rebirthCost() { return Math.floor(REBIRTH_COST*Math.pow(REBIRTH_COST_SCALE,state.rebirthCount)); }
     function prestigeMultiplier() { return 1+state.prestigeCount*.5; }
     function totalMultiplier() { return state.rebirthMult*prestigeMultiplier(); }
     function passiveRate() { return state.passiveLevel*2*totalMultiplier(); }
@@ -104,6 +106,7 @@
     function setStatus(message,type="") { status.textContent=message; status.className="status"+(type?" "+type:""); }
     function updateDisplay() {
       const total=totalMultiplier();
+      const currentRebirthCost=rebirthCost();
       document.querySelector("#money").textContent=formatNumber(state.money);
       document.querySelector("#rebirths").textContent=formatNumber(state.rebirthCount);
       document.querySelector("#mult").textContent=formatNumber(total);
@@ -114,9 +117,10 @@
       document.querySelector("#passive-level").textContent=formatNumber(state.passiveLevel);
       document.querySelector("#passive-cost").textContent=formatNumber(passiveCost());
       document.querySelector("#upgrade-passive-btn").disabled=state.money<passiveCost();
-      rebirthButton.disabled=state.money<REBIRTH_COST;
+      rebirthButton.textContent="Rebirth · "+formatNumber(currentRebirthCost);
+      rebirthButton.disabled=state.money<currentRebirthCost;
       prestigeButton.disabled=state.rebirthCount<PRESTIGE_REBIRTH_COST;
-      document.querySelector("#rebirth-progress").style.width=Math.min(100,state.money/REBIRTH_COST*100)+"%";
+      document.querySelector("#rebirth-progress").style.width=Math.min(100,state.money/currentRebirthCost*100)+"%";
     }
     function earnMoney() {
       const payout=totalMultiplier();
@@ -126,12 +130,13 @@
       if (lucky) setStatus("🍀 Lucky click! A star shower gave you "+formatNumber(payout*25)+" bonus money!","lucky");
     }
     function rebirth() {
-      if (state.money<REBIRTH_COST) { setStatus("You need "+formatNumber(REBIRTH_COST)+" money to rebirth.","error"); return; }
-      state.money-=REBIRTH_COST;
+      const cost=rebirthCost();
+      if (state.money<cost) { setStatus("You need "+formatNumber(cost)+" money to rebirth.","error"); return; }
+      state.money-=cost;
       state.rebirthCount+=1;
       state.rebirthMult=Math.round((state.rebirthMult+.25)*100)/100;
       updateDisplay(); saveState();
-      setStatus("Rebirthed! You spent $1,000 and kept the rest. Your total multiplier is now "+formatNumber(totalMultiplier())+"x.","success");
+      setStatus("Rebirthed! You spent $"+formatNumber(cost)+" and kept the rest. Your total multiplier is now "+formatNumber(totalMultiplier())+"x.","success");
     }
     function prestige() {
       if (state.rebirthCount<PRESTIGE_REBIRTH_COST) { setStatus("You need "+PRESTIGE_REBIRTH_COST+" rebirths to prestige.","error"); return; }
